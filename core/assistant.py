@@ -19,6 +19,9 @@ from tools.filesystem_tool import FilesystemTool
 from tools.application_tool import ApplicationTool
 from tools.system_info_tool import SystemInfoTool
 from tools.computer_tool import ComputerTool
+from tools.weather_tool import WeatherTool
+from tools.media_tool import MediaTool
+from tools.timer_tool import TimerTool
 from vision.vision_manager import get_vision_manager
 from voice.voice_manager import get_voice_manager
 from memory.long_term import get_long_term_memory
@@ -73,6 +76,9 @@ class JarvisAssistant:
         self.tool_registry.register_tool(ApplicationTool())
         self.tool_registry.register_tool(SystemInfoTool())
         self.tool_registry.register_tool(ComputerTool())
+        self.tool_registry.register_tool(WeatherTool())
+        self.tool_registry.register_tool(MediaTool())
+        self.tool_registry.register_tool(TimerTool())
         self.tool_registry.register_tool(self.vision.tool)
 
     def start_new_session(self) -> str:
@@ -96,7 +102,40 @@ class JarvisAssistant:
     def list_stored_sessions(self) -> list[str]:
         """Returns all archived session identifiers in descending order."""
         sessions = self.conversation_store.list_sessions()
-        return sorted(sessions, reverse=True)
+        return sessions
+
+    def list_stored_sessions_detailed(self) -> list[dict[str, Any]]:
+        """Returns all archived sessions with titles and timestamps."""
+        return self.conversation_store.list_sessions_detailed()
+
+    def export_active_session_markdown(self) -> str:
+        """Exports currently active in-memory conversation as a Markdown string."""
+        title = "Active Conversation"
+        for m in self.context.messages:
+            if m.role == "user":
+                title = m.content[:38]
+                break
+
+        lines = [
+            f"# {title}",
+            f"*Exported from JARVIS AI on {time.strftime('%Y-%m-%d %H:%M:%S')}*",
+            "",
+            "---",
+            ""
+        ]
+        for m in self.context.messages:
+            role = m.role.upper()
+            if role == "USER":
+                lines.append(f"### 👤 YOU [{m.timestamp}]")
+                lines.append(m.content)
+            elif role == "ASSISTANT":
+                lines.append(f"### ⚡ JARVIS [{m.timestamp}]")
+                lines.append(m.content)
+            elif role == "TOOL":
+                lines.append(f"> **Tool [{m.tool_name or 'SYSTEM'}]:** {m.content}")
+            lines.append("")
+
+        return "\n".join(lines)
 
     def load_stored_session(self, session_id: str) -> Optional[list[dict[str, Any]]]:
         """Loads a stored session into active execution context."""
@@ -661,6 +700,18 @@ class JarvisAssistant:
                     )
                     resp = synthesized
                     spoken_resp = self._extract_spoken_sentence(synthesized, max_chars=120) or f"Web search completed for {query}, {self.settings.user_name}."
+
+                elif last_step and last_step.tool_name == "weather" and last_step.result:
+                    resp = f"Operation completed successfully, {self.settings.user_name}.\n\n{last_step.result}"
+                    meta = last_step.metadata or {}
+                    city = meta.get("city", "your city")
+                    temp = meta.get("temperature_c")
+                    cond = meta.get("condition", "Clear")
+                    spoken_resp = f"It is currently {temp} degrees in {city} with {cond}." if temp is not None else "Weather information retrieved."
+
+                elif last_step and last_step.tool_name in ["media_control", "timer"] and last_step.result:
+                    resp = f"Operation completed successfully, {self.settings.user_name}.\n{last_step.result}"
+                    spoken_resp = str(last_step.result)
                 else:
                     data_repr = str(last_step.result) if (last_step and last_step.result) else "Task completed."
                     if len(data_repr) > 400:

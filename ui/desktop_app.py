@@ -181,6 +181,7 @@ class JarvisDesktopApp:
             fg="#10b981" if is_hf else "#cbd5e1"
         )
         self._create_sidebar_btn("🧹 CLEAR CHAT", self._on_clear_chat_clicked, fg="#cbd5e1")
+        self._create_sidebar_btn("📥 EXPORT CHAT", self._on_export_chat_clicked, fg="#cbd5e1")
         self._create_sidebar_btn("🧠 STORED MEMORY", self._view_memory, fg="#cbd5e1")
         self._create_sidebar_btn("👁️ SCREEN VISION", self._trigger_vision, fg="#cbd5e1")
         self._create_sidebar_btn("⚙️ SETTINGS", self._open_settings, fg="#cbd5e1")
@@ -389,19 +390,18 @@ class JarvisDesktopApp:
         self.root.after(300, self._refresh_status)
 
     def _refresh_sessions_list(self):
-        """Populates the sidebar recent conversations listbox."""
+        """Populates the sidebar recent conversations listbox with human-friendly titles."""
         self.session_listbox.delete(0, "end")
-        sessions = self.assistant.list_stored_sessions()
-        if not sessions:
+        self._stored_sessions_cache = self.assistant.list_stored_sessions_detailed()
+        if not self._stored_sessions_cache:
             self.session_listbox.insert("end", "(No saved sessions)")
             return
 
-        for sid in sessions[:15]:
-            # Display cleanly formatted session identifier
-            display_title = sid
-            if len(display_title) > 22:
-                display_title = f"{display_title[:20]}..."
-            self.session_listbox.insert("end", f"💬 {display_title}")
+        for item in self._stored_sessions_cache[:20]:
+            title = item.get("title") or item.get("session_id", "")[:22]
+            if len(title) > 22:
+                title = f"{title[:20]}..."
+            self.session_listbox.insert("end", f"💬 {title}")
 
     def _on_session_selected(self, event):
         """Loads a session when double-clicked in the listbox."""
@@ -409,17 +409,40 @@ class JarvisDesktopApp:
         if not sel:
             return
         idx = sel[0]
-        sessions = self.assistant.list_stored_sessions()
-        if idx >= len(sessions):
+        cache = getattr(self, "_stored_sessions_cache", [])
+        if idx >= len(cache):
             return
 
-        target_sid = sessions[idx]
+        target_sid = cache[idx]["session_id"]
         msgs = self.assistant.load_stored_session(target_sid)
         if msgs is not None:
             self.chat_view.clear()
             for m in msgs:
                 self.chat_view.append_message(m.get("role", "user"), m.get("content", ""))
-            self._update_voice_hint(f"Loaded session '{target_sid}'.")
+            self._update_voice_hint(f"Loaded: '{cache[idx].get('title', target_sid)}'")
+
+    def _on_export_chat_clicked(self):
+        """Exports active chat transcript as a Markdown document."""
+        if not self.assistant.context or not self.assistant.context.messages:
+            messagebox.showinfo("Export Chat", "No active conversation to export.")
+            return
+
+        from tkinter import filedialog
+        default_file = f"jarvis_chat_{time.strftime('%Y%m%d_%H%M%S')}.md"
+        filepath = filedialog.asksaveasfilename(
+            defaultextension=".md",
+            filetypes=[("Markdown Document", "*.md"), ("Text Document", "*.txt"), ("All Files", "*.*")],
+            initialfile=default_file,
+            title="Export Conversation History"
+        )
+        if filepath:
+            try:
+                content = self.assistant.export_active_session_markdown()
+                with open(filepath, "w", encoding="utf-8") as f:
+                    f.write(content)
+                messagebox.showinfo("Export Successful", f"Conversation history saved to:\n{filepath}")
+            except Exception as e:
+                messagebox.showerror("Export Error", f"Failed to save file: {e}")
 
     def _on_new_chat(self):
         """Archives current conversation if non-empty, and initializes a fresh session."""

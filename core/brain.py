@@ -72,7 +72,11 @@ class Brain:
             "what does this document say", "what does the document say", "what does this file say", "what does it say about",
             "read file", "read pdf", "read document", "write file", "create file", "delete file", "list files", "list_files",
             "system_info", "system info", "sysinfo", "cpu", "ram", "repo_browser",
-            "python version", "check python", "python status"
+            "python version", "check python", "python status",
+            "volume up", "volume down", "mute", "unmute", "volume badhao", "volume kam karo",
+            "awaz badhao", "awaz kam karo", "volume toggle", "mute laptop",
+            "play music", "pause music", "next track", "previous track", "next song",
+            "set timer", "timer lagao", "timer set karo", "cancel timer", "list timers", "reminder lagao"
         ]
 
         def _matches_trigger(trig: str, text: str) -> bool:

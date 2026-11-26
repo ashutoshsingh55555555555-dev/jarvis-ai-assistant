@@ -266,14 +266,30 @@ class ChatView(tk.Frame):
         self.text_area.insert("end", "  • Natural Hinglish Conversation (Roman & Devanagari Hindi)\n", "bullet_item")
         self.text_area.insert("end", "  • ChatGPT-level step-by-step explanations & coding help\n", "bullet_item")
         self.text_area.insert("end", "  • Real-time token streaming with Groq Llama-3.3 / Qwen\n", "bullet_item")
-        self.text_area.insert("end", "  • Hands-free voice standby with 'Hey Jarvis' wake word\n", "bullet_item")
-        self.text_area.insert("end", "  • Sandboxed desktop telemetry, files & web research\n\n", "bullet_item")
+        self.text_area.insert("end", "  • Live Weather, Master Volume & Countdown Timers\n", "bullet_item")
+        self.text_area.insert("end", "  • Hands-free voice standby with 'Hey Jarvis' wake word\n\n", "bullet_item")
 
-        self.text_area.insert("end", "  SUGGESTED PROMPTS TO TRY:\n", "md_heading")
-        self.text_area.insert("end", '  💬 "Bhai mujhe Python list comprehension samjhao"\n', "inline_code")
-        self.text_area.insert("end", '  💬 "Mera project kaise improve ho sakta hai?"\n', "inline_code")
-        self.text_area.insert("end", '  💬 "What is my current CPU and RAM usage?"\n', "inline_code")
-        self.text_area.insert("end", '  💬 "Search recent breakthroughs in generative AI"\n\n', "inline_code")
+        self.text_area.insert("end", "  CLICKABLE QUICK PROMPTS (Click to Ask):\n", "md_heading")
 
+        suggested = [
+            "Bhai mujhe Python list comprehension samjhao",
+            "Aaj Delhi ka mausam kaisa hai?",
+            "Mera project kaise improve ho sakta hai?",
+            "5 minute ka timer lagao",
+            "Laptop ka volume badhao",
+            "What is my current CPU and RAM usage?"
+        ]
+
+        for i, prompt in enumerate(suggested):
+            tag_name = f"pill_{i}"
+            self.text_area.tag_configure(tag_name, foreground="#38bdf8", background="#0b1324", font=("Segoe UI", 9, "bold"))
+            self.text_area.insert("end", f"  ⚡ \"{prompt}\"\n", tag_name)
+
+            if self.on_prompt_click:
+                self.text_area.tag_bind(tag_name, "<Button-1>", lambda e, p=prompt: self.on_prompt_click(p))
+                self.text_area.tag_bind(tag_name, "<Enter>", lambda e: self.text_area.config(cursor="hand2"))
+                self.text_area.tag_bind(tag_name, "<Leave>", lambda e: self.text_area.config(cursor=""))
+
+        self.text_area.insert("end", "\n")
         self.text_area.see("end")
         self.text_area.configure(state="disabled")

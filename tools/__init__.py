@@ -8,6 +8,9 @@ from tools.filesystem_tool import FilesystemTool
 from tools.application_tool import ApplicationTool
 from tools.system_info_tool import SystemInfoTool
 from tools.computer_tool import ComputerTool
+from tools.weather_tool import WeatherTool
+from tools.media_tool import MediaTool
+from tools.timer_tool import TimerTool
 
 __all__ = [
     "BaseTool",
@@ -20,4 +23,7 @@ __all__ = [
     "ApplicationTool",
     "SystemInfoTool",
     "ComputerTool",
+    "WeatherTool",
+    "MediaTool",
+    "TimerTool",
 ]
